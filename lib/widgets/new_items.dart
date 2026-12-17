@@ -10,26 +10,26 @@ class NewItem extends StatefulWidget {
     return _NewItemState();
   }
 }
+
 class _NewItemState extends State<NewItem> {
   final _formKey = GlobalKey<FormState>();
   var _enteredName = '';
   var _enteredQuantity = 1;
   var _selectedCategory = categories[Categories.vegetables]!;
-  void _saveItem(){
-    if(_formKey.currentState!.validate()) {
-    _formKey.currentState!.save();
-    print("Name: ${_enteredName}");
-    print("Quantity: ${_enteredQuantity}");
-    print("Category: ${_selectedCategory}");
-   }
+
+  void _saveItem() {
+    if (_formKey.currentState!.validate()) {
+      _formKey.currentState!.save();
+      print("Name: ${_enteredName}");
+      print("Quantity: ${_enteredQuantity}");
+      print("Category: ${_selectedCategory}");
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Add a new Item"),
-      ),
+      appBar: AppBar(title: const Text("Add a new Item")),
       body: Padding(
         padding: const EdgeInsets.all(12),
         child: Form(
@@ -37,81 +37,98 @@ class _NewItemState extends State<NewItem> {
           child: Column(
             children: [
               TextFormField(
-                 maxLength: 50,
-                 decoration: InputDecoration(label: Text("Name")),
-                 validator: (value) {
-                  if(value== null || value.isEmpty || value.trim().length<=1 || value.trim().length>50){
+                maxLength: 50,
+                decoration: InputDecoration(label: Text("Name")),
+                validator: (value) {
+                  if (value == null ||
+                      value.isEmpty ||
+                      value.trim().length <= 1 ||
+                      value.trim().length > 50) {
                     return 'Must be between 1 and 50 characters long!';
                   }
                   return null;
-                 },
-                 onSaved: (value) {
-                  _enteredName = value!;
-                 },
-            ),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: TextFormField(
-                decoration: InputDecoration(label: Text("Quantity")),
-                initialValue: '1',
-                validator: (value){
-                  if(
-                    value==null || 
-                    value.isEmpty || 
-                    int.tryParse(value)==null || 
-                    int.tryParse(value) !<=0){
-                      return 'Must enter a quantity greater than 0!';
-              
-                  }
-                  return null;
                 },
-                onSaved: (value){
-                  _enteredQuantity = int.parse(value!);
+                onSaved: (value) {
+                  _enteredName = value!;
                 },
               ),
-            ), 
-              const SizedBox(width:8),
-              Expanded(
-              child: DropdownButtonFormField(
-                initialValue: categories[Categories.vegetables],
-                items: [
-                  for (final category in categories.entries)
-                  DropdownMenuItem(
-                    value: category.value,
-                    child: Row(
-                      children: [
-                        Container(alignment: width: 16,
-                        height: 16,
-                        color: categorie.value.color,
-                        ),
-                    const SizedBox(width: 6),
-                    Text(category.value.title),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      decoration: InputDecoration(
+                        label: Text("Quantity"),
+                      ),
+                      initialValue: '1',
+                      validator: (value) {
+                        if (value == null ||
+                            value.isEmpty ||
+                            int.tryParse(value) == null ||
+                            int.tryParse(value)! <= 0) {
+                          return 'Must enter a quantity greater than 0!';
+                        }
+                        return null;
+                      },
+                      onSaved: (value) {
+                        _enteredQuantity = int.parse(value!);
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: DropdownButtonFormField(
+                      initialValue: categories[Categories.vegetables],
+                      items: [
+                        for (final category in categories.entries)
+                          DropdownMenuItem(
+                            value: category.value,
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 16,
+                                  height: 16,
+                                  color: category.value.color,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(category.value.title),
+                              ],
+                            ),
+                          ),
                       ],
+                      onChanged: (value) {
+                        setState(() {
+                          _selectedCategory = value!;
+                        });
+                      },
                     ),
                   ),
                 ],
-                 onChanged: (value) {
-                  setState(() {
-                    _selectedCategory = value!;
-                  });
-                 },
+              ),
+              const SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () {
+                      _formKey.currentState!.reset();
+                      setState(() {
+                        _selectedCategory =
+                            categories[Categories.vegetables]!;
+                      });
+                    },
+                    child: const Text("Reset"),
+                  ),
+                  ElevatedButton(
+                    onPressed: _saveItem,
+                    child: const Text("Add Item"),
+                  ),
+                ],
               ),
             ],
           ),
-          SizedBox(height: 14),
-          Row(children: [
-            TextButton(onPressed: () {},child: const Text("Reset")),
-            ElevatedButton(
-            onPressed: _saveItem, 
-            child: const Text("Add Item"),
-          ],
-            ),
-          ), 
-          )
         ),
       ),
-    ),
+    );
   }
 }
