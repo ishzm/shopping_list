@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shopping_list/data/categories.dart';
 import 'package:shopping_list/models/category.dart';
+import 'package:shopping_list/models/grocery_item.dart';
 import 'package:http/http.dart' as http;
 
 class NewItem extends StatefulWidget {
@@ -18,45 +19,79 @@ class _NewItemState extends State<NewItem> {
   var _enteredName = '';
   var _enteredQuantity = 1;
   var _selectedCategory = categories[Categories.vegetables]!;
+  var _isSending = false;
 
   void _saveItem() async {
+    if (_isSending) {
+      return;
+    }
+
     if (_formKey.currentState!.validate()) {
       _formKey.currentState!.save();
 
-      print("Name: $_enteredName");
-      print("Quantity: $_enteredQuantity");
-      print("Category: $_selectedCategory");
+      setState(() {
+        _isSending = true;
+      });
 
       final url = Uri.https(
         'grocery-list-fa26-default-rtdb.firebaseio.com',
         'shopping-list.json',
       );
 
-      final response = await http.post(
-        url,
-        headers: {'Content-Type': 'application/json'},
-        body: json.encode({
-          'name': _enteredName,
-          'quantity': _enteredQuantity,
-          'category': _selectedCategory.title,
-        }),
-      );
+      try {
+        final response = await http.post(
+          url,
+          headers: {'Content-Type': 'application/json'},
+          body: json.encode({
+            'name': _enteredName,
+            'quantity': _enteredQuantity,
+            'category': _selectedCategory.title,
+          }),
+        );
 
-      print(response.body);
-      print(response.statusCode);
+        if (response.statusCode >= 400) {
+          throw Exception('Failed to save item.');
+        }
 
-      if (!context.mounted) {
-        return;
+        final Map<String, dynamic> resData =
+            json.decode(response.body);
+
+        if (!mounted) {
+          return;
+        }
+
+        Navigator.of(context).pop(
+          GroceryItem(
+            id: resData['name'],
+            name: _enteredName,
+            quantity: _enteredQuantity,
+            category: _selectedCategory,
+          ),
+        );
+      } catch (error) {
+        if (!mounted) {
+          return;
+        }
+
+        setState(() {
+          _isSending = false;
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to save item. Please try again.'),
+          ),
+        );
       }
-
-      Navigator.of(context).pop();
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Add a new Item")),
+      appBar: AppBar(
+        title: const Text("Add a new Item"),
+      ),
       body: Padding(
         padding: const EdgeInsets.all(12),
         child: Form(
@@ -64,19 +99,21 @@ class _NewItemState extends State<NewItem> {
           child: Column(
             children: [
               TextFormField(
+                enabled: !_isSending,
                 maxLength: 50,
-                decoration: InputDecoration(label: Text("Name")),
+                decoration: const InputDecoration(
+                  label: Text("Name"),
+                ),
                 validator: (value) {
                   if (value == null ||
-                      value.isEmpty ||
-                      value.trim().length <= 1 ||
+                      value.trim().isEmpty ||
                       value.trim().length > 50) {
                     return 'Must be between 1 and 50 characters long!';
                   }
                   return null;
                 },
                 onSaved: (value) {
-                  _enteredName = value!;
+                  _enteredName = value!.trim();
                 },
               ),
               Row(
@@ -84,9 +121,11 @@ class _NewItemState extends State<NewItem> {
                 children: [
                   Expanded(
                     child: TextFormField(
-                      decoration: InputDecoration(
+                      enabled: !_isSending,
+                      decoration: const InputDecoration(
                         label: Text("Quantity"),
                       ),
+                      keyboardType: TextInputType.number,
                       initialValue: '1',
                       validator: (value) {
                         if (value == null ||
@@ -104,8 +143,10 @@ class _NewItemState extends State<NewItem> {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: DropdownButtonFormField(
-                      initialValue: categories[Categories.vegetables],
+                    child: DropdownButtonFormField<Category>(
+                      isExpanded: true,
+                      initialValue:
+                          categories[Categories.vegetables],
                       items: [
                         for (final category in categories.entries)
                           DropdownMenuItem(
@@ -118,16 +159,20 @@ class _NewItemState extends State<NewItem> {
                                   color: category.value.color,
                                 ),
                                 const SizedBox(width: 6),
-                                Text(category.value.title),
+                                Expanded(
+                                  child: Text(category.value.title),
+                                ),
                               ],
                             ),
                           ),
                       ],
-                      onChanged: (value) {
-                        setState(() {
-                          _selectedCategory = value!;
-                        });
-                      },
+                      onChanged: _isSending
+                          ? null
+                          : (value) {
+                              setState(() {
+                                _selectedCategory = value!;
+                              });
+                            },
                     ),
                   ),
                 ],
@@ -137,18 +182,28 @@ class _NewItemState extends State<NewItem> {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   TextButton(
-                    onPressed: () {
-                      _formKey.currentState!.reset();
-                      setState(() {
-                        _selectedCategory =
-                            categories[Categories.vegetables]!;
-                      });
-                    },
+                    onPressed: _isSending
+                        ? null
+                        : () {
+                            _formKey.currentState!.reset();
+                            setState(() {
+                              _selectedCategory =
+                                  categories[Categories.vegetables]!;
+                            });
+                          },
                     child: const Text("Reset"),
                   ),
                   ElevatedButton(
-                    onPressed: _saveItem,
-                    child: const Text("Add Item"),
+                    onPressed: _isSending ? null : _saveItem,
+                    child: _isSending
+                        ? const SizedBox(
+                            height: 16,
+                            width: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : const Text("Add Item"),
                   ),
                 ],
               ),
