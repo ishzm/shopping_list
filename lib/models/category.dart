@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-enum Category {
+enum Categories {
   vegetables,
   fruit,
   meat,
@@ -9,12 +9,13 @@ enum Category {
   sweets,
   spices,
   convenience,
-  hygene,
+  hygiene,
   other
 }
 
-class Category{
-  const Category(this.title,this.color);
+class Category {
+  const Category(this.title, this.color);
+
   final String title;
   final Color color;
 }
